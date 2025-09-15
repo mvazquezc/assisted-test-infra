@@ -33,6 +33,8 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 OLD_IP=""
 NEW_IP=""
 NEW_MACHINE_NETWORK=""
+NEW_GATEWAY_IP=""
+DNS_SERVER=""
 PULL_SECRET_PATH=""
 INSTALL_CONFIG_PATH="$(mktemp)"
 RECERT_IMAGE="quay.io/dmanor/recert:demo"
@@ -66,6 +68,8 @@ while [[ $# -gt 0 ]]; do
     --old-ip) OLD_IP="$2"; shift 2;;
     --new-ip) NEW_IP="$2"; shift 2;;
     --new-machine-network) NEW_MACHINE_NETWORK="$2"; shift 2;;
+    --new-gateway-ip) NEW_GATEWAY_IP="$2"; shift 2;;
+    --dns-server) DNS_SERVER="$2"; shift 2;;
     --pull-secret-path) PULL_SECRET_PATH="$2"; shift 2;;
     --recert-image) RECERT_IMAGE="$2"; shift 2;;
     --kubeconfig-path) KUBECONFIG_EXTERNAL_PATH="$2"; shift 2;;
@@ -88,6 +92,7 @@ main() {
 
   [[ -n "$OLD_IP" ]] || fail "--old-ip is required"
   [[ -n "$NEW_IP" ]] || fail "--new-ip is required"
+  [[ -n "$NEW_GATEWAY_IP" ]] || fail "--new-gateway-ip is required"
   [[ -n "$PULL_SECRET_PATH" ]] || fail "--pull-secret is required"
   [[ -f "$PULL_SECRET_PATH" ]] || fail "Pull secret file not found: $PULL_SECRET_PATH"
   [[ -n "$KUBECONFIG_EXTERNAL_PATH" ]] || fail "--kubeconfig-path is required"
@@ -132,7 +137,7 @@ main() {
   [[ -n "$iface" ]] || fail "Failed to auto-detect interface attached to br-ex on remote node; ensure br-ex exists or install OVS"
 
   # Generate nmstate temp file locally
-  NMSTATE_FILE_PATH=$(create_nmstate_tmp_file "$iface" "$NEW_IP" "$prefix")
+  NMSTATE_FILE_PATH=$(create_nmstate_tmp_file "$iface" "$NEW_IP" "$prefix" "$NEW_GATEWAY_IP" "$DNS_SERVER")
 
   # Apply nmstate MachineConfig from external host only if it would change
   if is_nmstate_mc_up_to_date "$NMSTATE_FILE_PATH" "$KUBECONFIG_EXTERNAL_PATH"; then
@@ -178,6 +183,7 @@ main() {
     "--old-ip" "$OLD_IP"
     "--new-ip" "$NEW_IP"
     "--new-machine-network" "$NEW_MACHINE_NETWORK"
+    "--new-gateway-ip" "$NEW_GATEWAY_IP"
     "--install-config" "${remote_dir}/${REMOTE_INSTALL_CONFIG_FILENAME}"
     "--pull-secret-path" "${remote_dir}/${REMOTE_PULL_SECRET_FILENAME}"
     "--recert-image" "$RECERT_IMAGE"
@@ -188,6 +194,9 @@ main() {
     "--nodeip-defaults-path" "$NODEIP_DEFAULTS_PATH"
     "--nodeip-rerun-unit-path" "$NODEIP_RERUN_UNIT_PATH"
   )
+  if [[ -n "$DNS_SERVER" ]]; then
+    remote_cmd+=("--dns-server" "$DNS_SERVER")
+  fi
   if [[ -n "$recert_archive_remote_path" ]]; then
     remote_cmd+=("--recert-image-archive" "$recert_archive_remote_path")
   fi

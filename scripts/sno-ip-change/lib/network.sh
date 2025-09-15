@@ -37,11 +37,15 @@ detect_br_ex_interface() {
 # - $2: New IP address for br-ex (IPv4 or IPv6)
 # - $3: Prefix length
 # - $4: Address family: v4 or v6
+# - $5: Gateway IP (optional)
+# - $6: DNS server IP (optional)
 build_nmstate_yaml() {
   local interface_name="$1"
   local ip_addr="$2"
   local prefix_len="$3"
   local family="$4"
+  local gateway_ip="${5:-}"
+  local dns_server="${6:-}"
   if [[ "$family" == "v6" ]]; then
     cat <<YAML
 interfaces:
@@ -81,6 +85,13 @@ interfaces:
     - ip: ${ip_addr}
       prefix-length: ${prefix_len}
     auto-route-metric: 48
+routes:
+  config:
+  - destination: ::/0
+    next-hop-interface: br-ex
+    next-hop-address: ${gateway_ip}
+    metric: 1024
+    table-id: 254
 YAML
   else
     cat <<YAML
@@ -120,6 +131,23 @@ interfaces:
     auto-route-metric: 48
   ipv6:
     enabled: false
+routes:
+  config:
+  - destination: 0.0.0.0/0
+    next-hop-interface: br-ex
+    next-hop-address: ${gateway_ip}
+    metric: 100
+    table-id: 254
+YAML
+  fi
+  
+  # Add DNS configuration if DNS server is provided
+  if [[ -n "$dns_server" ]]; then
+    cat <<YAML
+dns-resolver:
+  config:
+    server:
+    - ${dns_server}
 YAML
   fi
 }
@@ -130,10 +158,14 @@ YAML
 # - $1: Physical interface name
 # - $2: New IPv4 address
 # - $3: Prefix length
+# - $4: Gateway IP (optional)
+# - $5: DNS server IP (optional)
 create_nmstate_tmp_file() {
   local interface_name="$1"
   local ip_addr="$2"
   local prefix_len="$3"
+  local gateway_ip="${4:-}"
+  local dns_server="${5:-}"
   local f
   f=$(mktemp)
   local family
@@ -142,7 +174,7 @@ create_nmstate_tmp_file() {
   else
     family="v4"
   fi
-  build_nmstate_yaml "$interface_name" "$ip_addr" "$prefix_len" "$family" > "$f"
+  build_nmstate_yaml "$interface_name" "$ip_addr" "$prefix_len" "$family" "$gateway_ip" "$dns_server" > "$f"
   log "Created nmstate configuration at ${f} for ${interface_name} (${ip_addr}/${prefix_len})"
   echo "$f"
 }

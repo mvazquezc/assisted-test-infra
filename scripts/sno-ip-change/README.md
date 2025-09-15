@@ -16,6 +16,16 @@ This directory contains scripts to orchestrate an IP address change for a Single
 - Pull-secret is available on the host
 - Kubeconfig (external) is available on the host
 
+## Parameters
+
+- `--old-ip`: Current IP address of the SNO node (required)
+- `--new-ip`: Target IP address for the SNO node (required)
+- `--new-machine-network`: CIDR network for the new IP (required)
+- `--new-gateway-ip`: Gateway IP address for the new network (required)
+- `--dns-server`: DNS server IP address (optional)
+- `--pull-secret-path`: Path to pull secret file (required)
+- `--kubeconfig-path`: Path to kubeconfig file (required)
+
 ## Usage
 
 Basic flow:
@@ -25,6 +35,8 @@ sudo scripts/sno-ip-change/ip-change.sh \
   --old-ip 192.168.200.10 \
   --new-ip 192.168.201.20 \
   --new-machine-network 192.168.201.0/24 \
+  --new-gateway-ip 192.168.201.1 \
+  --dns-server 8.8.8.8 \
   --pull-secret-path ~/.pull-secret.json \
   --kubeconfig-path ~/.kube/config
 ```
@@ -34,5 +46,7 @@ Testing helper (VM on the host):
 ```bash
 scripts/sno-ip-change/test-ip-change.sh --dev tt6 \
   --old-ip 192.168.200.10 --new-ip 192.168.201.20 \
+  --new-machine-network 192.168.201.0/24 \
+  --new-gateway-ip 192.168.201.1 --dns-server 8.8.8.8 \
   --pull-secret-path ~/.pull-secret.json --kubeconfig-path ~/.kube/config
 ```

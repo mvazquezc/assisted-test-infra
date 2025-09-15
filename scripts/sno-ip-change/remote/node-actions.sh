@@ -24,6 +24,8 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}" )" && pwd)"
 OLD_IP=""
 NEW_IP=""
 NEW_MACHINE_NETWORK=""
+NEW_GATEWAY_IP=""
+DNS_SERVER=""
 INSTALL_CONFIG_PATH=""
 PULL_SECRET_PATH=""
 RECERT_IMAGE="quay.io/dmanor/recert:demo"
@@ -45,6 +47,8 @@ while [[ $# -gt 0 ]]; do
 		--old-ip) OLD_IP="$2"; shift 2;;
 		--new-ip) NEW_IP="$2"; shift 2;;
 		--new-machine-network) NEW_MACHINE_NETWORK="$2"; shift 2;;
+		--new-gateway-ip) NEW_GATEWAY_IP="$2"; shift 2;;
+		--dns-server) DNS_SERVER="$2"; shift 2;;
 		--install-config) INSTALL_CONFIG_PATH="$2"; shift 2;;
 		--pull-secret-path) PULL_SECRET_PATH="$2"; shift 2;;
 		--recert-image) RECERT_IMAGE="$2"; shift 2;;
@@ -70,6 +74,7 @@ main() {
 
 	[[ -n "$OLD_IP" ]] || fail "--old-ip is required"
 	[[ -n "$NEW_IP" ]] || fail "--new-ip is required"
+	[[ -n "$NEW_GATEWAY_IP" ]] || fail "--new-gateway-ip is required"
 	[[ -n "$INSTALL_CONFIG_PATH" && -f "$INSTALL_CONFIG_PATH" ]] || fail "--install-config file missing"
 	[[ -n "$PULL_SECRET_PATH" && -f "$PULL_SECRET_PATH" ]] || fail "--pull-secret file missing"
 	[[ -n "$NEW_MACHINE_NETWORK" ]] || fail "--new-machine-network is required"
